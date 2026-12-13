@@ -47,7 +47,7 @@ jobs:
               print(f"::error title={title}::{text}")
 
           log = Path(sys.argv[1]).read_text(errors="replace").splitlines()
-          relevant = re.compile(r"(^e: |error:|FAILURE:|What went wrong:|Execution failed for task|There were failing tests|PluginManagerTest >|FAILED|AssertionError|Caused by:)")
+          relevant = re.compile(r"(^[ew]: |warning:|error:|FAILURE:|What went wrong:|Execution failed for task|There were failing tests|PluginManagerTest >|FAILED|AssertionError|Caused by:)")
           excerpt_lines = [line for line in log if relevant.search(line)]
           if not excerpt_lines:
               excerpt_lines = log[-25:]
