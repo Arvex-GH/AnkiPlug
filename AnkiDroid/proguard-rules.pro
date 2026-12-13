@@ -37,8 +37,9 @@
 # Ignore unused packages
 -dontwarn javax.naming.**
 -dontwarn org.ietf.jgss.**
-# Rhino's optional JavaBeans JSON converter references java.beans classes absent on Android.
+# Rhino's optional JDK JSON/dynalink integrations reference classes absent on Android.
 -dontwarn java.beans.**
+-dontwarn jdk.dynalink.**
 
 # Rhino's JavaScript-visible plugin API and runtime use reflective method lookup.
 -keep class org.mozilla.javascript.** { *; }
