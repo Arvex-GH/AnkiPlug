@@ -1,11 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <resources>
-    <string name="ankiplug_plugins_enabled_title">Enable AnkiPlug plugins</string>
+    <string name="ankiplug_plugins_enabled_title" maxLength="41">Enable AnkiPlug plugins</string>
     <string name="ankiplug_plugins_enabled_summary">Allow installed JavaScript plugins to run during card review. Plugins are off until you enable them here.</string>
-    <string name="ankiplug_manage_plugins_title">Manage plugins</string>
+    <string name="ankiplug_manage_plugins_title" maxLength="41">Manage plugins</string>
     <string name="plugin_manager_title">AnkiPlug plugins</string>
-    <string name="plugin_manager_back">Back</string>
     <string name="plugin_manager_enabled">Enabled</string>
     <string name="plugin_manager_installing">Installing…</string>
     <string name="plugin_manager_install">Install plugin package (.zip)</string>

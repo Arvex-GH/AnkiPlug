@@ -5,6 +5,7 @@ package com.ichi2.anki.plugins
 import android.content.Context
 import androidx.preference.PreferenceManager
 import com.ichi2.anki.R
+import com.ichi2.anki.common.time.TimeManager
 import org.json.JSONObject
 import org.mozilla.javascript.ClassShutter
 import org.mozilla.javascript.Context as RhinoContext
@@ -135,7 +136,7 @@ class PluginManager(context: Context) {
                     .put("description", description)
                     .put("entry", entry)
                     .put("type", PLUGIN_TYPE)
-            val installedAt = System.currentTimeMillis()
+            val installedAt = TimeManager.time.intTimeMS()
             val targetDirectory = File(pluginsDirectory, safeId).canonicalFile
             require(targetDirectory.parentFile == pluginsDirectory.canonicalFile) { "Invalid plugin id" }
             val stagingDirectory = File(pluginsDirectory, ".stage-$safeId-${System.nanoTime()}")

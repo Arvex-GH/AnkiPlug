@@ -122,7 +122,7 @@ private fun PluginManagerScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            OutlinedButton(onClick = onBack) { Text(stringResource(R.string.plugin_manager_back)) }
+            OutlinedButton(onClick = onBack) { Text(stringResource(R.string.previewer_back)) }
             Text(stringResource(R.string.plugin_manager_title), style = MaterialTheme.typography.headlineSmall)
         }
 

@@ -5,7 +5,7 @@ package com.ichi2.anki.plugins
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
-import android.widget.Toast
+import com.ichi2.anki.common.utils.android.showThemedToast
 import timber.log.Timber
 
 /** The intentionally small, JavaScript-visible API exposed to installed plugins. */
@@ -21,7 +21,7 @@ class PluginApi(
 
     fun toast(message: String) {
         mainHandler.post {
-            Toast.makeText(context, message.take(MAX_TOAST_LENGTH), Toast.LENGTH_SHORT).show()
+            showThemedToast(context, message.take(MAX_TOAST_LENGTH), shortLength = true)
         }
     }
 
