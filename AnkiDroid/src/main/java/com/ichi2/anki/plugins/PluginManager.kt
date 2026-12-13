@@ -42,7 +42,8 @@ class PluginManager(context: Context) {
     private val pluginContextFactory = object : ContextFactory() {
         override fun makeContext(): RhinoContext =
             super.makeContext().apply {
-                optimizationLevel = -1
+                // Android cannot generate Rhino bytecode; interpreter mode also enables our limits.
+                setInterpretedMode(true)
                 setInstructionObserverThreshold(INSTRUCTION_LIMIT)
                 setMaximumInterpreterStackDepth(MAX_INTERPRETER_STACK_DEPTH)
                 setClassShutter(
