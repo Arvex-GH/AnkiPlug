@@ -1,80 +1,72 @@
 # AnkiPlug
 
-AnkiPlug is an original Android flashcard app inspired by AnkiDroid, with an AnkiWeb add-on marketplace workflow. It is not a copy of AnkiDroid source code; AnkiDroid is GPL-licensed, so AnkiPlug implements an Anki-style experience from scratch under this repository's MIT license.
+AnkiPlug is a personal Android build based on **AnkiDroid**. The app UI, collection engine, scheduler, and everyday Anki workflows come from AnkiDroid rather than a reimplementation. This is the version I should have built first; the initial lightweight prototype has been replaced by the upstream Android app plus an optional JavaScript plugin manager.
 
-## Features
+## What you get
 
-- Create decks and cards
-- Study due cards with Again / Hard / Good / Easy grading
-- Import `.apkg` decks into the local library (text fields only; media is not imported in v1)
-- Browse and search AnkiWeb add-ons
-- Install AnkiWeb packages or local `.zip` / `.ankiaddon` packages
-- Enable, disable, test, and uninstall installed plugins
-- Run AnkiPlug-native JavaScript hooks on Android
+The app includes AnkiDroid's established Android experience and functionality: decks, card editing, review, FSRS scheduling, statistics, media, collection import/export, backups, and AnkiWeb sync, along with the rest of the upstream app.
 
-## Desktop add-on compatibility
+Open **Settings → Advanced → Plugins** to enable plugins and manage installed packages. Plugin execution is off by default.
 
-Most AnkiWeb add-ons are Python programs for desktop Anki. They cannot run unmodified inside an Android app. AnkiPlug downloads and stores desktop add-on packages as `desktop` entries for reference, but never executes their Python code. Android execution is reserved for AnkiPlug JavaScript plugins. Marketplace availability and package formats are controlled by AnkiWeb and may change.
+## Plugin compatibility
 
-JavaScript hooks run in Rhino with Java package access restricted and a per-hook instruction limit. Plugins can use only the API listed below. Install JavaScript plugins only from sources you trust.
+Anki Desktop add-ons are generally Python/Qt programs. They do not run unmodified on Android. AnkiPlug therefore supports small **AnkiPlug JavaScript packages** with a restricted API; it does not claim compatibility with desktop `.ankiaddon` packages.
 
-## AnkiPlug plugin package format
+A plugin zip contains `manifest.json` and its JavaScript entry file (default `main.js`):
 
-A JavaScript plugin is a zip containing `manifest.json` and its entry script (default `main.js`):
+```text
+my-plugin.zip
+├── manifest.json
+└── main.js
+```
+
+Example manifest:
 
 ```json
 {
-  "id": "com.example.hello",
-  "name": "Hello Plugin",
+  "id": "com.example.study-log",
+  "name": "Study Log",
   "version": "1.0.0",
-  "author": "Example",
-  "description": "Logs study events.",
+  "description": "Logs review events.",
   "entry": "main.js",
-  "permissions": []
+  "type": "ankiplug"
 }
 ```
 
-Example `main.js`:
+Example entry file:
 
 ```js
 var hooks = {
-  onDeckOpen: function (payload) {
-    AnkiPlug.log("Deck opened: " + payload);
+  onDeckOpen: function (payloadJson) {
+    AnkiPlug.log("Reviewer opened: " + payloadJson);
   },
-  onCardShown: function (payload) {
-    AnkiPlug.log("Card shown: " + payload);
+  onCardShown: function (payloadJson) {
+    AnkiPlug.log("Card displayed: " + payloadJson);
   },
-  onReview: function (payload) {
-    AnkiPlug.toast("Reviewed: " + payload);
+  onReview: function (payloadJson) {
+    AnkiPlug.toast("Review saved: " + payloadJson);
   },
-  onTest: function (payload) {
-    AnkiPlug.log("Due cards: " + AnkiPlug.getDueCount());
+  onTest: function () {
+    AnkiPlug.log("Plugin is ready");
   }
 };
 ```
 
-Available API:
-
-- `AnkiPlug.log(message)`
-- `AnkiPlug.toast(message)`
-- `AnkiPlug.getDeckCount()`
-- `AnkiPlug.getTotalCards()`
-- `AnkiPlug.getDueCount()`
-
-Available hooks: `onDeckOpen(payloadJson)`, `onCardShown(payloadJson)`, `onReview(payloadJson)`, and `onTest(payloadJson)`. The `permissions` field is informational in v1; plugins receive only the fixed API listed here.
+Hooks: `onDeckOpen`, `onCardShown`, `onReview`, and `onTest`. The payload is a JSON string; review events include the card ID and selected rating. The JavaScript API is intentionally limited to `AnkiPlug.log(message)` and `AnkiPlug.toast(message)`. Rhino runs plugins with Java class access restricted, a per-hook instruction limit, and an interpreter stack limit. Still, plugins are executable code: install only packages you trust and leave the global switch off when you do not need them.
 
 ## Build
 
-With JDK 17 and Android SDK platform 34 installed:
+Use the Gradle wrapper with JDK 21 (JetBrains Runtime, matching the upstream Gradle daemon configuration) and Android SDK platform 36:
 
 ```bash
-./gradlew assembleRelease
+./gradlew :AnkiDroid:testFullDebugUnitTest --tests 'com.ichi2.anki.plugins.PluginManagerTest'
+./gradlew :AnkiDroid:assembleFullRelease -Duniversal-apk=true
 ```
 
-The APK is written to `app/build/outputs/apk/release/app-release.apk`. GitHub Actions builds and uploads it as an artifact on branch pushes and pull requests.
+The APKs are produced under `AnkiDroid/build/outputs/apk/full/release/`. GitHub Actions builds the full release variant and publishes the APKs as workflow artifacts. A `v*` tag also creates a GitHub release.
 
-The prototype release variant uses the machine's generated Android debug key so the APK can be sideloaded. That key is not suitable for Play Store publication or signing future production updates; configure a protected release key before production distribution.
+The app uses application ID `com.arvex.ankiplug`, so it can sit alongside the official AnkiDroid app. It is a personal fork and is not an official AnkiDroid release.
 
-## GitHub release
+## Upstream and licensing
 
-Push a tag such as `v1.0.0`; the Android CI workflow builds the APK and publishes it as a GitHub release asset.
+This repository incorporates AnkiDroid v2.25.3 from [ankidroid/Anki-Android](https://github.com/ankidroid/Anki-Android), commit `d9bf072f814a0c37d30a694192593b31ff2df875`, under the GNU GPL-3.0-or-later. Upstream copyright notices, `COPYING`, and the `LICENSES/` directory are retained. AnkiDroid also incorporates components with their own licenses; see the upstream notices and per-file SPDX headers.

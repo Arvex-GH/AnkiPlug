@@ -1,9 +1,0 @@
-<resources>
-    <style name="Theme.AnkiPlug" parent="android:Theme.Material.Light.NoActionBar">
-        <item name="android:windowBackground">#FFFDFB</item>
-        <item name="android:colorAccent">#4F6BED</item>
-        <item name="android:statusBarColor">#FFFDFB</item>
-        <item name="android:navigationBarColor">#FFFDFB</item>
-        <item name="android:windowLightStatusBar">true</item>
-    </style>
-</resources>
