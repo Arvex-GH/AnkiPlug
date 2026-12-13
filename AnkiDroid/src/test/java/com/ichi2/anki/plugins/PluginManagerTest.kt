@@ -10,9 +10,11 @@ import com.ichi2.anki.EmptyApplicationCategory
 import com.ichi2.anki.R
 import com.ichi2.testutils.EmptyApplication
 import kotlin.test.assertFailsWith
+import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -98,6 +100,83 @@ class PluginManagerTest {
     }
 
     @Test
+    fun `persists isolated plugin data and removes it on uninstall`() {
+        val firstPackage =
+            createPluginZip(
+                id = "com.example.storage",
+                script =
+                    """var hooks = { onTest: function() {
+                        var count = Number(AnkiPlug.getData("count") || "0") + 1;
+                        AnkiPlug.setData("count", String(count));
+                        AnkiPlug.setData("summary", "Level " + count);
+                    } };""",
+            )
+        val secondPackage = createPluginZip(id = "com.example.other-storage")
+        try {
+            val firstPlugin = pluginManager.installFromZip(firstPackage)
+            pluginManager.setGloballyEnabled(true)
+
+            assertEquals(1, pluginManager.runHook("onTest", pluginId = firstPlugin.id))
+            assertEquals("1", pluginManager.getPluginData(firstPlugin.id, "count"))
+            assertEquals(1, pluginManager.runHook("onTest", pluginId = firstPlugin.id))
+            assertEquals("2", pluginManager.getPluginData(firstPlugin.id, "count"))
+
+            val secondPlugin = pluginManager.installFromZip(secondPackage)
+            assertNull(pluginManager.getPluginData(secondPlugin.id, "count"))
+
+            pluginManager.uninstall(firstPlugin.id)
+            assertNull(pluginManager.getPluginData(firstPlugin.id, "count"))
+        } finally {
+            firstPackage.delete()
+            secondPackage.delete()
+        }
+    }
+
+    @Test
+    fun `Study Trail tracks reviews through the Rhino plugin API`() {
+        val packageFile =
+            createPluginZip(
+                id = "com.arvex.study-trail",
+                script = readStudyTrailScript(),
+            )
+        try {
+            val installed = pluginManager.installFromZip(packageFile)
+            pluginManager.setGloballyEnabled(true)
+            assertEquals(1, pluginManager.runHook("onTest", pluginId = installed.id))
+
+            val ratings = listOf("AGAIN", "HARD", "GOOD", "EASY")
+            for (reviewNumber in 1..20) {
+                val rating = ratings[(reviewNumber - 1) % ratings.size]
+                val payload = """{"cardId":"$reviewNumber","rating":"$rating"}"""
+                assertEquals(1, pluginManager.runHook("onReview", payload, installed.id))
+            }
+
+            val state = JSONObject(pluginManager.getPluginData(installed.id, "state") ?: error("Missing plugin state"))
+            assertEquals(20, state.getInt("todayReviews"))
+            assertEquals(20, state.getInt("totalReviews"))
+            assertEquals(192, state.getInt("totalXp"))
+            assertEquals("1", pluginManager.getPluginData(installed.id, "progress"))
+            assertTrue(pluginManager.getPluginData(installed.id, "summary").orEmpty().contains("20/20 today"))
+        } finally {
+            pluginManager.uninstall("com.arvex.study-trail")
+            packageFile.delete()
+        }
+    }
+
+    @Test
+    fun `limits plugin storage keys and value size`() {
+        val api = PluginApi(context, "com.example.limits")
+
+        assertFailsWith<IllegalArgumentException> { api.setData("../state", "value") }
+        assertFailsWith<IllegalArgumentException> { api.setData("large", "x".repeat(8 * 1024 + 1)) }
+
+        api.setData("temporary", "value")
+        assertEquals("value", api.getData("temporary"))
+        api.removeData("temporary")
+        assertNull(api.getData("temporary"))
+    }
+
+    @Test
     fun `enforces the Rhino instruction limit`() {
         val packageFile =
             createPluginZip(
@@ -173,6 +252,15 @@ class PluginManagerTest {
             assertEquals(0, pluginManager.runHook("onTest", pluginId = installed.id))
         } finally {
             packageFile.delete()
+        }
+    }
+
+    private fun readStudyTrailScript(): String {
+        var directory = File(System.getProperty("user.dir")).canonicalFile
+        while (true) {
+            val sourceFile = File(directory, "plugins/study-trail/main.js")
+            if (sourceFile.isFile) return sourceFile.readText()
+            directory = directory.parentFile ?: error("Could not find plugins/study-trail/main.js")
         }
     }
 

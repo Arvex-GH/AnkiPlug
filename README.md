@@ -52,7 +52,13 @@ var hooks = {
 };
 ```
 
-Hooks: `onDeckOpen`, `onCardShown`, `onReview`, and `onTest`. The payload is a JSON string; review events include the card ID and selected rating. The JavaScript API is intentionally limited to `AnkiPlug.log(message)` and `AnkiPlug.toast(message)`. Rhino runs plugins with Java class access restricted, a per-hook instruction limit, and an interpreter stack limit. Still, plugins are executable code: install only packages you trust and leave the global switch off when you do not need them.
+Hooks: `onDeckOpen`, `onCardShown`, `onReview`, and `onTest`. The payload is a JSON string; review events include the card ID and selected rating. Plugins can use `AnkiPlug.log(message)`, `AnkiPlug.toast(message)`, and a small on-device key/value store through `getData`, `setData`, and `removeData`. Storage is namespaced per plugin, limited to 32 KB and 100 keys, and cleared on uninstall. The plugin manager renders optional `summary` and `progress` (a number from 0 to 1) values as a status line and progress bar. Rhino keeps Java class access restricted and enforces per-hook instruction and stack limits. Plugins are executable code: install only packages you trust and leave the global switch off when you do not need them.
+
+## Included plugin: Study Trail
+
+The first companion plugin takes the broad review-progress idea from Anki Quest and pares it back to a calmer mobile fit: equal XP for every rating, a clear daily target, and a rolling seven-day activity count instead of a fragile streak. It has no speed scoring, penalties, random drops, network calls, or AI features. The plugin is independently implemented and includes no Anki Quest code or assets.
+
+The `Study-Trail-1.0.0.zip` package is attached to the [AnkiPlug 2.25.4 release](https://github.com/Arvex-GH/AnkiPlug/releases/tag/v2.25.4). It requires AnkiPlug 2.25.4 or newer for namespaced plugin storage. Source lives in `plugins/study-trail/`.
 
 ## Build
 
@@ -60,10 +66,12 @@ Use the Gradle wrapper with JDK 21 (JetBrains Runtime, matching the upstream Gra
 
 ```bash
 ./gradlew :AnkiDroid:testFullDebugUnitTest --tests 'com.ichi2.anki.plugins.PluginManagerTest'
+node plugins/study-trail/test.js
 ./gradlew :AnkiDroid:assembleFullRelease -Duniversal-apk=true
+python3 tools/package_study_trail.py /tmp/Study-Trail-1.0.0.zip
 ```
 
-The APKs are produced under `AnkiDroid/build/outputs/apk/full/release/`. GitHub Actions builds the full release variant and publishes the APKs as workflow artifacts. A `v*` tag also creates a GitHub release.
+The APKs are produced under `AnkiDroid/build/outputs/apk/full/release/`. GitHub Actions builds the full release variant, packages Study Trail as a standalone AnkiPlug ZIP, and publishes both as workflow artifacts. A `v*` tag also attaches the APKs and plugin ZIP to a GitHub release.
 
 The app uses application ID `com.arvex.ankiplug`, so it can sit alongside the official AnkiDroid app. It is a personal fork and is not an official AnkiDroid release.
 

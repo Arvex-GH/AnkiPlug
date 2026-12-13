@@ -1,0 +1,9 @@
+{
+  "id": "com.arvex.study-trail",
+  "name": "Study Trail",
+  "version": "1.0.0",
+  "description": "A calm review RPG: steady XP, a daily target, and a flexible seven-day rhythm. No speed scoring or streak penalties.",
+  "entry": "main.js",
+  "type": "ankiplug",
+  "license": "GPL-3.0-or-later"
+}

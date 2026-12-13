@@ -19,6 +19,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
@@ -184,6 +185,25 @@ private fun PluginManagerScreen(
                             ),
                             style = MaterialTheme.typography.bodySmall,
                         )
+                        pluginManager.getPluginData(plugin.id, "summary")
+                            ?.takeIf { it.isNotBlank() }
+                            ?.let { summary ->
+                                Text(
+                                    summary.take(160),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.secondary,
+                                )
+                            }
+                        pluginManager.getPluginData(plugin.id, "progress")
+                            ?.toFloatOrNull()
+                            ?.let { progress ->
+                                LinearProgressIndicator(
+                                    progress = { progress.coerceIn(0f, 1f) },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    color = MaterialTheme.colorScheme.tertiary,
+                                    trackColor = MaterialTheme.colorScheme.surfaceVariant,
+                                )
+                            }
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp),

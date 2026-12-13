@@ -185,6 +185,9 @@ class PluginManager(context: Context) {
         pluginPreferences.edit().putBoolean(safeId, enabled).apply()
     }
 
+    fun getPluginData(pluginId: String, key: String): String? =
+        PluginApi(appContext, sanitizeId(pluginId)).getData(key)
+
     fun uninstall(pluginId: String) {
         val safeId = sanitizeId(pluginId)
         val targetDirectory = File(pluginsDirectory, safeId).canonicalFile
@@ -192,6 +195,7 @@ class PluginManager(context: Context) {
             targetDirectory.deleteRecursively()
         }
         pluginPreferences.edit().remove(safeId).remove("installed_$safeId").apply()
+        PluginApi(appContext, safeId).clearData()
     }
 
     /** Run a hook synchronously; callers handling UI events should use [dispatchHook]. */
