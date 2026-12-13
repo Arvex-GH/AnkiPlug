@@ -66,7 +66,31 @@ jobs:
           fi
           tail -n 30 "$test_log"
       - name: Build AnkiPlug full release APKs
-        run: ./gradlew --no-daemon :AnkiDroid:assembleFullRelease -Duniversal-apk=true --stacktrace
+        shell: bash
+        run: |
+          build_log="$RUNNER_TEMP/ankiplug-release-build.log"
+          set +e
+          ./gradlew --no-daemon :AnkiDroid:assembleFullRelease -Duniversal-apk=true --stacktrace --console=plain >"$build_log" 2>&1
+          result=$?
+          if [[ $result -ne 0 ]]; then
+            tail -n 100 "$build_log"
+            python3 - "$build_log" <<'PY'
+          from pathlib import Path
+          import re
+          import sys
+
+          log = Path(sys.argv[1]).read_text(errors="replace").splitlines()
+          relevant = re.compile(r"(^[ew]: |warning:|error:|FAILURE:|What went wrong:|Execution failed for task|Android resource linking failed|Duplicate class|Caused by:|^> Task .* FAILED)")
+          excerpt = [line for line in log if relevant.search(line)]
+          if not excerpt:
+              excerpt = log[-25:]
+          text = "\\n".join(excerpt[-30:])[-3500:]
+          text = text.replace("%", "%25").replace("\\r", "%0D").replace("\\n", "%0A")
+          print(f"::error title=AnkiPlug release build diagnostics::{text}")
+          PY
+            exit "$result"
+          fi
+          tail -n 30 "$build_log"
       - name: Upload APK artifacts
         uses: actions/upload-artifact@v7.0.2
         with:
