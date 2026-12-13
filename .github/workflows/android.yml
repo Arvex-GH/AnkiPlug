@@ -80,11 +80,23 @@ jobs:
           import sys
 
           log = Path(sys.argv[1]).read_text(errors="replace").splitlines()
-          relevant = re.compile(r"(^[ew]: |warning:|error:|FAILURE:|What went wrong:|Execution failed for task|Android resource linking failed|Duplicate class|Caused by:|^> Task .* FAILED)")
+          relevant = re.compile(r"(^[ew]: |warning:|error:|Error:|Warning:|FAILURE:|What went wrong:|Execution failed for task|Android resource linking failed|Duplicate class|Lint found|lintVital|Caused by:|^> Task .* FAILED)")
           excerpt = [line for line in log if relevant.search(line)]
           if not excerpt:
               excerpt = log[-25:]
-          text = "\\n".join(excerpt[-30:])[-3500:]
+          for report in Path("AnkiDroid/build/reports").rglob("lint-results-*.xml"):
+              try:
+                  import xml.etree.ElementTree as ET
+                  for issue in ET.parse(report).getroot().iter("issue"):
+                      if issue.get("severity", "").lower() in {"error", "fatal"}:
+                          location = issue.find("location")
+                          where = ""
+                          if location is not None:
+                              where = f"{location.get('file', '')}:{location.get('line', '')}: "
+                          excerpt.append(f"LINT {where}{issue.get('id', '')}: {issue.get('message', '')}")
+              except ET.ParseError:
+                  continue
+          text = "\\n".join(excerpt[-40:])[-3500:]
           text = text.replace("%", "%25").replace("\\r", "%0D").replace("\\n", "%0A")
           print(f"::error title=AnkiPlug release build diagnostics::{text}")
           PY
