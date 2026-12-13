@@ -28,7 +28,25 @@ jobs:
       - name: Set up Gradle caching
         uses: gradle/actions/setup-gradle@v6.5.0
       - name: Run AnkiPlug plugin manager tests
-        run: ./gradlew --no-daemon :AnkiDroid:testFullDebugUnitTest --tests 'com.ichi2.anki.plugins.PluginManagerTest' --stacktrace
+        shell: bash
+        run: |
+          test_log="$RUNNER_TEMP/ankiplug-plugin-tests.log"
+          set +e
+          ./gradlew --no-daemon :AnkiDroid:testFullDebugUnitTest --tests 'com.ichi2.anki.plugins.PluginManagerTest' --stacktrace --console=plain >"$test_log" 2>&1
+          result=$?
+          if [[ $result -ne 0 ]]; then
+            tail -n 100 "$test_log"
+            python3 - "$test_log" <<'PY'
+          from pathlib import Path
+          import sys
+          log = Path(sys.argv[1]).read_text(errors="replace").splitlines()
+          excerpt = "\n".join(log[-100:])
+          excerpt = excerpt.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+          print(f"::error title=AnkiPlug plugin tests failed::{excerpt}")
+          PY
+            exit "$result"
+          fi
+          tail -n 30 "$test_log"
       - name: Build AnkiPlug full release APKs
         run: ./gradlew --no-daemon :AnkiDroid:assembleFullRelease -Duniversal-apk=true --stacktrace
       - name: Upload APK artifacts
