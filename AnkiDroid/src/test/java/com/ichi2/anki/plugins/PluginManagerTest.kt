@@ -256,7 +256,7 @@ class PluginManagerTest {
     }
 
     private fun readStudyTrailScript(): String {
-        var directory = File(System.getProperty("user.dir")).canonicalFile
+        var directory = File(System.getProperty("user.dir") ?: ".").canonicalFile
         while (true) {
             val sourceFile = File(directory, "plugins/study-trail/main.js")
             if (sourceFile.isFile) return sourceFile.readText()
