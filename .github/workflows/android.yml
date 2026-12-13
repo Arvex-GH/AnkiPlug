@@ -38,11 +38,29 @@ jobs:
             tail -n 100 "$test_log"
             python3 - "$test_log" <<'PY'
           from pathlib import Path
+          import re
           import sys
+          import xml.etree.ElementTree as ET
+
+          def annotate(title, text):
+              text = text.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+              print(f"::error title={title}::{text}")
+
           log = Path(sys.argv[1]).read_text(errors="replace").splitlines()
-          excerpt = "\n".join(log[-100:])
-          excerpt = excerpt.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
-          print(f"::error title=AnkiPlug plugin tests failed::{excerpt}")
+          relevant = re.compile(r"(^e: |error:|FAILURE:|What went wrong:|Execution failed for task|There were failing tests|PluginManagerTest >|FAILED|AssertionError|Caused by:)")
+          excerpt_lines = [line for line in log if relevant.search(line)]
+          if not excerpt_lines:
+              excerpt_lines = log[-25:]
+          annotate("AnkiPlug Gradle test diagnostics", "\n".join(excerpt_lines[-30:])[-3500:])
+
+          reports = Path("AnkiDroid/build/test-results/testFullDebugUnitTest")
+          for report in reports.glob("TEST-*.xml"):
+              for case in ET.parse(report).getroot().iter("testcase"):
+                  for tag in ("failure", "error"):
+                      failure = case.find(tag)
+                      if failure is not None:
+                          detail = f"{case.get('classname')} > {case.get('name')}: {failure.get('message', '')}\n{(failure.text or '')[:2000]}"
+                          annotate("AnkiPlug test case failure", detail)
           PY
             exit "$result"
           fi
