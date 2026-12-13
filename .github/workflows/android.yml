@@ -14,24 +14,28 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7.0.1
-      - name: Set up JDK 17
+        with:
+          fetch-depth: 0
+      - name: Set up JDK 21
         uses: actions/setup-java@v6.3.0
         with:
-          distribution: temurin
-          java-version: "17"
+          distribution: jetbrains
+          java-version: "21"
       - name: Set up Android SDK
         uses: android-actions/setup-android@v4.0.4
-      - name: Install Android 34 platform
-        run: sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+      - name: Install Android 36 platform
+        run: sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0"
       - name: Set up Gradle caching
         uses: gradle/actions/setup-gradle@v6.5.0
-      - name: Build signed release APK
-        run: ./gradlew --no-daemon assembleRelease --stacktrace
-      - name: Upload APK artifact
+      - name: Run AnkiPlug plugin manager tests
+        run: ./gradlew --no-daemon :AnkiDroid:testFullDebugUnitTest --tests 'com.ichi2.anki.plugins.PluginManagerTest' --stacktrace
+      - name: Build AnkiPlug full release APKs
+        run: ./gradlew --no-daemon :AnkiDroid:assembleFullRelease -Duniversal-apk=true --stacktrace
+      - name: Upload APK artifacts
         uses: actions/upload-artifact@v7.0.2
         with:
-          name: AnkiPlug-release-apk
-          path: app/build/outputs/apk/release/app-release.apk
+          name: AnkiPlug-full-release-apks
+          path: AnkiDroid/build/outputs/apk/full/release/*.apk
           if-no-files-found: error
 
   release:
@@ -41,12 +45,13 @@ jobs:
     permissions:
       contents: write
     steps:
-      - name: Download APK artifact
+      - name: Download APK artifacts
         uses: actions/download-artifact@v8.0.2
         with:
-          name: AnkiPlug-release-apk
+          name: AnkiPlug-full-release-apks
+          path: release-apks
       - name: Publish GitHub release
         uses: softprops/action-gh-release@v3.0.5
         with:
-          files: app-release.apk
+          files: release-apks/*.apk
           generate_release_notes: true
